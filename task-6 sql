@@ -1,0 +1,76 @@
+Apply the checklist to the Titanic dataset
+The public Titanic dataset contains 891 passenger records and 15 columns. It includes information such as passenger age, sex, ticket class, fare and survival status. 
+GitHub+1
+
+
+We will use Python and Pandas to perform the cleaning.
+Step 1: Import libraries and load dataset
+import pandas as pdimport numpy as np# Load public Titanic dataseturl = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv"df = pd.read_csv(url)# Display first five recordsprint(df.head())# Display dataset informationprint(df.info())
+
+
+
+Step 2: Check missing values
+# Count missing valuesprint(df.isnull().sum())# Calculate missing value percentageprint((df.isnull().mean() * 100).round(2))
+
+
+
+Finding:
+Column	Missing values
+age	177
+deck	688
+embarked	2
+embark_town	2
+
+Other columns have no missing values. 
+fall-2025-applied-data-science-with-python.readthedocs.io+1
+
+
+Cleaning code:
+# Remove deck column because most values are missingdf = df.drop(columns=['deck'])# Fill missing age with mediandf['age'] = df['age'].fillna(df['age'].median())# Fill missing categorical values with modefor col in ['embarked', 'embark_town']:    df[col] = df[col].fillna(df[col].mode()[0])# Verify missing valuesprint(df.isnull().sum())
+
+
+
+Result: Missing values are handled in the selected columns.
+Step 3: Identify outliers
+We will use the IQR method to identify outliers in age and fare.
+# Check outliers using IQRfor col in ['age', 'fare']:    Q1 = df[col].quantile(0.25)    Q3 = df[col].quantile(0.75)    IQR = Q3 - Q1    lower_limit = Q1 - 1.5 * IQR    upper_limit = Q3 + 1.5 * IQR    outliers = df[        (df[col] < lower_limit) |        (df[col] > upper_limit)    ]    print("Column:", col)    print("Lower limit:", lower_limit)    print("Upper limit:", upper_limit)    print("Number of outliers:", len(outliers))
+
+
+
+Finding:
+- Some passenger ages may be identified as outliers.
+- Higher ticket fares may also be identified as outliers.
+- These values should be investigated before removal.
+Cleaning decision: Do not automatically remove high fares or ages because they may represent genuine passengers.
+Step 4: Check duplicate records
+# Count duplicate rowsprint("Duplicate records:", df.duplicated().sum())# Display duplicate recordsprint(df[df.duplicated()])
+
+
+
+Cleaning code:
+# Remove confirmed exact duplicate rowsdf = df.drop_duplicates()# Check duplicates againprint("Duplicates after cleaning:", df.duplicated().sum())
+
+
+
+Result: Exact duplicate rows are removed if confirmed. However, this dataset does not provide a passenger ID in its 15-column version, so identical-looking records should be checked carefully before deletion.
+Step 5: Check inconsistent categories
+# Display unique categorical valuescategorical_columns = [    'sex', 'embarked', 'class',    'who', 'embark_town', 'alive']for col in categorical_columns:    print(col, df[col].unique())
+
+
+
+Cleaning code:
+# Remove extra spaces and standardize lowercasefor col in categorical_columns:    df[col] = df[col].astype('string').str.strip().str.lower()# Check categories after cleaningfor col in categorical_columns:    print(col, df[col].unique())
+
+
+
+Result: Text categories are standardized to lowercase and unnecessary spaces are removed.
+
+For example:
+- Male becomes male.
+- Female becomes female.
+- Southampton becomes southampton.
+The dataset's existing embarked values use S, C and Q as port codes, so these should remain standardized codes rather than being treated as spelling errors.
+
+3. Final verification
+After cleaning, run the following code:
+# Check missing valuesprint("Missing Values:")print(df.isnull().sum().sum())# Check duplicate recordsprint("Duplicate Records:")print(df.duplicated().sum())# Check dataset shapeprint("Final Dataset Shape:")print(df.shape)# Display cleaned datasetprint(df.head())
